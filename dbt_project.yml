@@ -1,0 +1,75 @@
+name: snowflake_dbt
+version: "0.1.0"
+config-version: 2
+require-dbt-version: [">=1.10.0", "<2.0.0"]
+
+profile: snowflake_dbt
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Medallion database names start with a digit ("10_BRONZE", ...), which Snowflake
+# only accepts as quoted (case-sensitive) identifiers. Quote databases only.
+quoting:
+  database: true
+  schema: false
+  identifier: false
+
+# Folder layout mirrors Snowflake: models/<NN_layer>/<schema>/ -> "<NN_LAYER>".<SCHEMA>
+# Every model must sit in a schema subfolder with +schema set; otherwise it falls
+# back to the profile schema (EXT_STG) inside that layer's database.
+models:
+  snowflake_dbt:
+    "10_bronze":
+      +database: 10_BRONZE
+      ext_stg:
+        +schema: EXT_STG
+        +materialized: view
+    "20_silver":
+      +database: 20_SILVER
+      # Data Vault 2.0 (datavault4dbt). Schemas are defined in snowflake_dcm.
+      stage:
+        +schema: STAGE
+        # Table, not view: the stage hashes 5M rows once instead of once per hub/link/sat.
+        +materialized: table
+      raw_vault:
+        +schema: RAW_VAULT
+        # Hubs, links and v0 satellites are insert-only. v1 satellites set view themselves.
+        +materialized: incremental
+      business_vault:
+        +schema: BUSINESS_VAULT
+        # Business rules only; DM_PREP materializes the results.
+        +materialized: view
+      dm_prep:
+        +schema: DM_PREP
+        # Star schema with business column names, persisted for fast reads.
+        # Exposed to consumers only through 30_GOLD.DATA_MARTS.
+        +materialized: table
+    "30_gold":
+      +database: 30_GOLD
+      data_marts:
+        +schema: DATA_MARTS
+        # Consumer layer: select * views over 20_SILVER.DM_PREP.
+        +materialized: view
+      semantic_layer:
+        +schema: SEMANTIC_LAYER
+        # Each model sets its own materialization: semantic_view (Snowflake-Labs/dbt_semantic_view)
+        # or cortex_agent (macros/materializations/cortex_agent.sql).
+
+vars:
+  # datavault4dbt: explicit copies of the package defaults we rely on.
+  # Changing the hash settings changes every hash key, so it requires a full reload.
+  datavault4dbt.hash: MD5
+  datavault4dbt.hash_datatype: STRING
+  datavault4dbt.ldts_alias: ldts
+  datavault4dbt.rsrc_alias: rsrc
+  # The stage drops the source column used as ldts (TRANSACTION_DATE) unless this is true.
+  # The transaction link needs TRANSACTION_DATE as payload, so keep it.
+  datavault4dbt.copy_rsrc_ldts_input_columns: true

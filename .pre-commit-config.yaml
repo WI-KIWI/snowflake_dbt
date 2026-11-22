@@ -1,0 +1,64 @@
+# =============================================================================
+# Git hooks, run with prek (https://prek.j178.dev, pre-commit compatible)
+#   uv sync && uv run prek install   <- enable the hook once per clone
+#   uv run prek run --all-files      <- run all hooks on the whole repo
+# Tools run locally via `uv run --frozen` with the versions pinned in uv.lock
+# (updated by Dependabot, see .github/dependabot.yml). The standard checks
+# (whitespace, YAML/TOML, ...) are built into prek (`repo: builtin`, version =
+# prek from uv.lock), so nothing is downloaded from GitHub for them.
+# Only exception: yamlfmt (Go, built by prek from google/yamlfmt). Maintain its
+# version by hand: `uv run prek autoupdate`.
+# SQL: sqlfluff with the jinja templater (no dbt credentials needed) fixes layout,
+# capitalisation and Jinja spacing per the dbt Labs style guide (.sqlfluff, .sqlfluffignore).
+# =============================================================================
+exclude: ^(target|dbt_packages|logs|\.venv)/
+
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      # Public repo: block private keys (e.g. a Snowflake key-pair .p8) from being committed
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      # Updates uv.lock when pyproject.toml changed; the commit then stops:
+      # `git add uv.lock` and commit again.
+      - id: uv-lock
+        name: uv lock (sync uv.lock with pyproject.toml)
+        entry: uv lock
+        language: system
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+      # dbt Labs SQL style: layout, capitalisation and Jinja spacing only. The other rules
+      # need the dbt templater (compiled SQL) and are not enforced here.
+      - id: sqlfluff-fix
+        name: sqlfluff fix (layout, capitalisation, jinja)
+        entry: uv run --frozen sqlfluff fix --templater jinja --rules layout,capitalisation,jinja
+        language: system
+        types: [sql]
+        files: ^(models|tests|snapshots|analyses)/
+        require_serial: true
+
+  - repo: https://github.com/google/yamlfmt
+    rev: v0.21.0
+    hooks:
+      - id: yamlfmt
+
+  - repo: local
+    hooks:
+      # Linter after the formatter: only checks for content errors
+      - id: yamllint
+        name: yamllint
+        entry: uv run --frozen yamllint --strict
+        language: system
+        types: [yaml]

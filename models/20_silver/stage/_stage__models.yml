@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg__qsr_transactions
+    description: >
+      Data Vault stage over the bronze QSR transactions view. Adds hash keys (hk_*),
+      hash diffs (hd_*), the load date timestamp (ldts) and the record source (rsrc).
+      Includes two ghost records (unknown / error) added by datavault4dbt.
+    columns:
+      - name: hk_card_h
+        data_tests: [not_null]
+      - name: hk_qsr_transaction_nl
+        data_tests: [not_null]
+      - name: ldts
+        data_tests: [not_null]

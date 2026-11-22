@@ -1,0 +1,13 @@
+# yamllint settings (https://yamllint.readthedocs.io/en/stable/configuration.html)
+# Formatting is yamlfmt's job; yamllint only flags content problems.
+extends: default
+
+rules:
+  document-start: disable # no leading "---" in config files
+  line-length:
+    max: 120
+  comments:
+    min-spaces-from-content: 1
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false # allow `on:` in future GitHub Actions workflows

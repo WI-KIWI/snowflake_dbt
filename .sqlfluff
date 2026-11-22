@@ -1,0 +1,58 @@
+# SQLFluff config based on the dbt Labs SQL style guide and their jaffle-shop config:
+# https://docs.getdbt.com/best-practices/how-we-style/2-how-we-style-our-sql
+# https://github.com/dbt-labs/jaffle-shop/blob/main/.sqlfluff
+#
+# Templater: jinja (no dbt credentials needed), used by the prek hook locally and in CI.
+# dbt builtins (ref, source, config, var, is_incremental) are stubbed by apply_dbt_builtins;
+# project macros are loaded from macros/.
+
+[sqlfluff]
+dialect = snowflake
+templater = jinja
+runaway_limit = 10
+max_line_length = 120
+indent_unit = space
+# Final newline is owned by the end-of-file-fixer hook.
+exclude_rules = LT12
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = macros
+# {% materialization %} blocks are dbt-only syntax.
+exclude_macros_from_path = macros/materializations
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:layout:type:comma]
+spacing_before = touch
+line_position = trailing
+
+[sqlfluff:rules:layout.long_lines]
+ignore_comment_lines = True
+ignore_comment_clauses = True
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit
+
+[sqlfluff:rules:aliasing.expression]
+allow_scalar = False
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:ambiguous.column_references]
+# dbt style guide: `group by 1, 2` instead of repeating column names.
+group_by_and_order_by_style = implicit

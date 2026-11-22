@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: qsr_transaction_bs
+    description: >
+      Computed satellite on qsr_transaction_nl. Business rules: signed amount (merchant
+      credits negative), local time with fallback, sales channel, most specific merchant category.
+    columns:
+      - name: hk_qsr_transaction_nl
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('qsr_transaction_nl')
+                field: hk_qsr_transaction_nl
+      - name: sales_channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['In store', 'Remote', 'Unknown']
+
+  - name: card_holder_segment_bs
+    description: >
+      Computed satellite on card_h. Current card-holder profile only, with spend tier
+      (placeholder thresholds) and average ticket.
+    columns:
+      - name: hk_card_h
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('card_h')
+                field: hk_card_h
+      - name: spend_tier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Low', 'Medium', 'High', 'Unknown']

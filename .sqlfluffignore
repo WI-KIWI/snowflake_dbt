@@ -1,0 +1,11 @@
+target/
+dbt_packages/
+logs/
+.venv/
+# Macro files are not models; they are loaded as macros by the jinja templater.
+macros/
+# datavault4dbt models are YAML metadata + one macro call: nothing to lint.
+models/20_silver/stage/
+models/20_silver/raw_vault/
+# CREATE SEMANTIC VIEW / Cortex Agent DSL: not parseable as Snowflake SQL.
+models/30_gold/semantic_layer/

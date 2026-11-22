@@ -1,0 +1,134 @@
+# =============================================================================
+# dbt pipeline
+#   any branch / pull request : secret scan -> lint -> dbt parse + compile
+#   main                      : secret scan -> lint -> dbt parse + compile
+#                               -> dbt build (waits for manual approval)
+# A failed stage blocks every later stage. Branches and PRs never write to Snowflake:
+# compile only renders SQL and reads metadata. Only main builds, after approval.
+# The manual "play button" is the GitHub Environment `snowflake-trial` with required
+# reviewers. Setup (once): see README "CI/CD".
+# =============================================================================
+name: dbt
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# One run per ref; superseded runs are cancelled except on main (never cancel a build).
+concurrency:
+  group: dbt-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Read by profiles.yml (SNOWFLAKE_ACCOUNT and SNOWFLAKE_PRIVATE_KEY_PATH come from secrets)
+  SNOWFLAKE_USER: TECH_USER__DBT
+  SNOWFLAKE_ROLE: TECH_ROLE__DBT
+  SNOWFLAKE_WAREHOUSE: DBT_WH
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+  # gitleaks CLI release + SHA-256 of its linux_x64 tarball (from the release's checksums.txt).
+  # Update both together: https://github.com/gitleaks/gitleaks/releases
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+jobs:
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the full history, not only the last commit
+
+      - name: Install gitleaks (checksum-verified)
+        run: |
+          set -euo pipefail
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+
+      - name: Scan git history for secrets
+        # Exit code 1 on any finding fails this job and blocks every later stage.
+        # --redact keeps the secret values out of the (public) log.
+        run: |
+          "$RUNNER_TEMP/gitleaks" git . \
+            --config .gitleaks.toml \
+            --redact \
+            --verbose \
+            --no-banner \
+            --exit-code 1
+
+  lint:
+    name: Lint (prek)
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.13.5"
+          enable-cache: true
+
+      - name: Install dependencies (uv.lock)
+        run: uv sync --frozen
+
+      - name: Run all hooks (whitespace, YAML/TOML, private keys, yamlfmt, yamllint)
+        run: uv run --frozen prek run --all-files --show-diff-on-failure
+
+  compile:
+    name: dbt compile
+    needs: lint
+    runs-on: ubuntu-latest
+    # Pull requests from forks get no secrets, so they stop after lint.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-dbt
+        with:
+          snowflake-account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          private-key: ${{ secrets.SNOWFLAKE_DBT_PRIVATE_KEY }}
+
+      - name: dbt parse
+        run: uv run --frozen dbt parse
+
+      - name: dbt compile (renders SQL, reads metadata, writes nothing)
+        run: uv run --frozen dbt compile
+
+  build:
+    name: dbt build
+    needs: [secret-scan, lint, compile]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Required reviewers on this environment = manual approval before the job starts.
+    environment: snowflake-trial
+    concurrency:
+      group: dbt-build-snowflake-trial
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-dbt
+        with:
+          snowflake-account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          private-key: ${{ secrets.SNOWFLAKE_DBT_PRIVATE_KEY }}
+
+      # No artifacts: dbt logs contain the account identifier and this repo is public.
+      - name: dbt build (models + tests)
+        run: |-
+          set -o pipefail
+          uv run --frozen dbt build 2>&1 | tee build.txt
+          {
+            echo '### dbt build'
+            echo '```'
+            grep -E "Done\. PASS=|ERROR|WARN " build.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

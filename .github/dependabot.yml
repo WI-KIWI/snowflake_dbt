@@ -1,0 +1,36 @@
+# Dependabot version updates. Options reference:
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+updates:
+  # Python tooling managed with uv (pyproject.toml + uv.lock)
+  - package-ecosystem: "uv"
+    directory: "/"
+    # No target-branch: PRs go to the default branch (main), like security updates do.
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    ignore:
+      # dbt-snowflake 1.12 is not compatible with connector 5.x (see pyproject.toml)
+      - dependency-name: "snowflake-connector-python"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # One PR for all minor/patch updates; majors get their own PR.
+      python-minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"
+
+  # GitHub Actions in .github/workflows and the local composite action (SHA-pinned)
+  - package-ecosystem: "github-actions"
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"

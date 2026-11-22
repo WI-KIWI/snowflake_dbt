@@ -1,0 +1,20 @@
+# gitleaks configuration (https://github.com/gitleaks/gitleaks#configuration)
+# Default rules (private keys, cloud tokens, JWTs, ...) plus project-specific ones.
+title = "snowflake_dbt"
+
+[extend]
+useDefault = true
+
+# Public repo: a real Snowflake account identifier must only live in the git-ignored
+# manifest.yml / connections.toml, never in committed files.
+[[rules]]
+id = "snowflake-account-identifier"
+description = "Snowflake account identifier in a manifest or connection config"
+regex = '''(?i)\b(?:account_identifier|account)[ \t]*[:=][ \t]*["']?([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9_]+)'''
+secretGroup = 1
+keywords = ["account"]
+
+  [[rules.allowlists]]
+  description = "Documented placeholder"
+  regexTarget = "match"
+  regexes = ['''<ORGNAME>-<ACCOUNTNAME>''']

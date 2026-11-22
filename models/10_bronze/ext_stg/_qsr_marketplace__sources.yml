@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: qsr_marketplace
+    description: >
+      Credit/debit card transactions at fast-food and quick-service restaurants
+      (MCC 5814), from a Snowflake Marketplace listing (imported database, read-only).
+    database: CREDITDEBIT_TRANSACTIONS_FAST_FOOD_AND_QUICK_SERVICE_RESTAURANTS
+    schema: SNOWFLAKE_MARKETPLACE
+    tables:
+      - name: QSR_TRANSACTIONS_SAMPLE
+        description: Sample of QSR card transactions, one row per transaction.
+        columns:
+          - name: TRANSACTION_ID
+            description: Transaction identifier, prefixed with the data-provider code (e.g. `o91:`).
+            data_tests:
+              - not_null
+          - name: GROSS_TRANSACTION_AMOUNT
+            description: Transaction amount.
+            data_tests:
+              - not_null
+          - name: TRANSACTION_DATE
+            description: Transaction timestamp.
+            data_tests:
+              - not_null

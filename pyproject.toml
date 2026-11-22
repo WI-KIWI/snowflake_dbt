@@ -1,0 +1,24 @@
+[project]
+name = "snowflake-dbt"
+version = "0.1.0"
+description = "dbt-core project for the medallion layers (10_BRONZE / 20_SILVER / 30_GOLD) deployed by snowflake_dcm"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "dbt-core==1.12.7",
+    "dbt-snowflake==1.12.5",
+    # Kept on 4.x: dbt-snowflake 1.12 passes connection params that connector 5.x no
+    # longer knows, which floods the log with UserWarning / FutureWarning.
+    # Dependabot ignores 5.x majors (see .github/dependabot.yml).
+    "snowflake-connector-python[secure-local-storage]==4.8.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "prek==0.5.11",
+    "sqlfluff==4.5.0",
+    "yamllint==1.38.0",
+]

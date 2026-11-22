@@ -1,0 +1,16 @@
+# No secrets here: account, user and key path come from environment variables
+# (see .env.example). dbt picks up this file because it is in the project root.
+snowflake_dbt:
+  target: trial
+  outputs:
+    trial:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'TECH_USER__DBT') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TECH_ROLE__DBT') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'DBT_WH') }}"
+      database: "10_BRONZE"
+      schema: EXT_STG
+      threads: 4
+      client_session_keep_alive: false

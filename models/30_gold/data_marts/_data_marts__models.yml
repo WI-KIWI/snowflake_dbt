@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: data_marts__dim_card
+    description: "Consumer view of DM_PREP.DIM_CARD."
+  - name: data_marts__dim_merchant
+    description: "Consumer view of DM_PREP.DIM_MERCHANT."
+  - name: data_marts__dim_payment_processor
+    description: "Consumer view of DM_PREP.DIM_PAYMENT_PROCESSOR."
+  - name: data_marts__fct_qsr_transaction
+    description: "Consumer view of DM_PREP.FCT_QSR_TRANSACTION."

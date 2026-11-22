@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: dm_prep__dim_card
+    description: "DIM_CARD: one row per card with the current card-holder profile, spend tier and account."
+    columns:
+      - name: card_key
+        data_tests: [unique, not_null]
+      - name: card_id
+        data_tests: [not_null]
+
+  - name: dm_prep__dim_merchant
+    description: "DIM_MERCHANT: normalized merchant brand (merchant_id 0 = unidentified)."
+    columns:
+      - name: merchant_key
+        data_tests: [unique, not_null]
+
+  - name: dm_prep__dim_payment_processor
+    description: "DIM_PAYMENT_PROCESSOR: payment processor / POS provider (id 0 = none)."
+    columns:
+      - name: payment_processor_key
+        data_tests: [unique, not_null]
+
+  - name: dm_prep__fct_qsr_transaction
+    description: "FCT_QSR_TRANSACTION: one row per QSR card transaction, with business column names."
+    columns:
+      - name: transaction_key
+        data_tests: [unique, not_null]
+      - name: card_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dm_prep__dim_card')
+                field: card_key
+      - name: merchant_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dm_prep__dim_merchant')
+                field: merchant_key
+      - name: payment_processor_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dm_prep__dim_payment_processor')
+                field: payment_processor_key

@@ -1,0 +1,19 @@
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# Local environment (account identifier, key paths)
+.env
+
+# Setup script with account-specific values (copy from *.example.sql)
+setup/00_bootstrap_dbt.sql
+
+# Sample data exports from the marketplace listing (do not redistribute)
+*.csv
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]

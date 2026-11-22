@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: ext_stg__qsr_transactions_sample
+    description: >
+      Bronze view
+      `"10_BRONZE".EXT_STG.CREDITDEBIT_TRANSACTIONS_FAST_FOOD_AND_QUICK_SERVICE_RESTAURANTS__SNOWFLAKE_MARKETPLACE__QSR_TRANSACTIONS_SAMPLE`:
+      pass-through of the
+      marketplace QSR transactions table with an explicit column list.
+    columns:
+      - name: TRANSACTION_ID
+        description: Transaction identifier, prefixed with the data-provider code.
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: warn
+      - name: ACCOUNT_ID
+        description: Account identifier. Can be empty for some providers (e.g. `b01`).
+      - name: CARD_ID
+        description: Card identifier, prefixed with the data-provider code.
+      - name: GROSS_TRANSACTION_AMOUNT
+        description: Transaction amount in CURRENCY_CODE.
+      - name: TRANSACTION_DATE
+        description: Transaction timestamp.
+      - name: LOCAL_TRANSACTION_DATE
+        description: Transaction timestamp in local time. Often empty.
+      - name: TRANSACTION_TYPE
+        description: >
+          Transaction type. Observed values: Spend (~98%), Other, Fee, Merchant Credit,
+          Adjustment, Funds Transfer, ATM Withdrawal. A new value raises a warning.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - Spend
+                  - Other
+                  - Fee
+                  - Merchant Credit
+                  - Adjustment
+                  - Funds Transfer
+                  - ATM Withdrawal
+              config:
+                severity: warn
+      - name: MERCHANT_NAME
+        description: Normalized merchant brand, `NO ENTITY` when unknown.
+      - name: CARD_TYPE
+        description: Debit, Credit, Payroll, General Purpose, ...
+      - name: CONSISTENT_SHOPPER
+        description: Shopper consistency flag (0, 1, 2).

@@ -1,0 +1,24 @@
+{%- set meta -%}
+parent_hashkey: hk_card_h
+src_hashdiff: hd_card_holder_qsr_s
+src_payload:
+  - CARD_TYPE
+  - CARD_HOLDER_STATE
+  - CARD_HOLDER_CITY
+  - CARD_HOLDER_MSA
+  - CARD_HOLDER_POSTAL_CODE
+  - CARD_HOLDER_POSTAL_CODE_PRESENT
+  - CARD_HOLDER_LATITUDE
+  - CARD_HOLDER_LONGITUDE
+  - CARD_HOLDER_GENERATION
+  - CARD_HOLDER_TOTAL_TRANSACTION_COUNT
+  - CARD_HOLDER_TOTAL_SPEND
+  - CARD_HOLDER_AVERAGE_LTM_SPEND
+  - CARD_HOLDER_AVERAGE_LTM_TRANSACTION_COUNT
+  - CARD_HOLDER_VINTAGE
+  - CARD_HOLDER_PERSONAS
+  - CONSISTENT_SHOPPER
+source_model: stg__qsr_transactions
+{%- endset -%}
+
+{{ datavault4dbt.sat_v0(yaml_metadata=meta) }}

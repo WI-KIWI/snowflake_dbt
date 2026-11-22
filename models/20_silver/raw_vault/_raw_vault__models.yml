@@ -1,0 +1,108 @@
+version: 2
+
+models:
+  # ------------------------------------------------------------------ hubs
+  - name: card_h
+    description: "Hub: payment card. Business key: CARD_ID (prefixed with the data-provider code)."
+    columns:
+      - name: hk_card_h
+        data_tests: [unique, not_null]
+
+  - name: account_h
+    description: >
+      Hub: card account. Business key: ACCOUNT_ID. About 2.7% of transactions have no
+      account (provider b01); those map to the unknown ghost key.
+    columns:
+      - name: hk_account_h
+        data_tests: [unique, not_null]
+
+  - name: merchant_h
+    description: "Hub: normalized merchant brand. Business key: MERCHANT_ID (0 = NO ENTITY)."
+    columns:
+      - name: hk_merchant_h
+        data_tests: [unique, not_null]
+
+  - name: payment_processor_h
+    description: >
+      Hub: payment processor / POS provider (e.g. SQUARE POS, TOAST).
+      Business key: PAYMENT_ID (0 = NO ENTITY).
+    columns:
+      - name: hk_payment_processor_h
+        data_tests: [unique, not_null]
+
+  # ------------------------------------------------------------------ links
+  - name: card_account_l
+    description: "Link: card belongs to account."
+    columns:
+      - name: hk_card_account_l
+        data_tests: [unique, not_null]
+      - name: hk_card_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('card_h')
+                field: hk_card_h
+      - name: hk_account_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('account_h')
+                field: hk_account_h
+
+  - name: qsr_transaction_nl
+    description: >
+      Non-historized link: one row per card transaction at a QSR merchant, connecting
+      card, merchant and payment processor. Transaction attributes are stored as payload.
+    columns:
+      - name: hk_qsr_transaction_nl
+        data_tests: [unique, not_null]
+      - name: TRANSACTION_ID
+        data_tests: [not_null]
+      - name: hk_card_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('card_h')
+                field: hk_card_h
+      - name: hk_merchant_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('merchant_h')
+                field: hk_merchant_h
+      - name: hk_payment_processor_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('payment_processor_h')
+                field: hk_payment_processor_h
+
+  # ------------------------------------------------------------------ satellites (v0: insert-only)
+  - name: card_holder_qsr_0_s
+    description: "Satellite on card_h: card-holder profile (location, generation, spend metrics)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_card_h, ldts]
+
+  - name: merchant_qsr_0_s
+    description: "Satellite on merchant_h: merchant name."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_merchant_h, ldts]
+
+  - name: payment_processor_qsr_0_s
+    description: "Satellite on payment_processor_h: payment processor name."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_payment_processor_h, ldts]
+
+  # ------------------------------------------------------------------ satellites (v1: views with ledts / is_current)
+  - name: card_holder_qsr_s
+    description: "Card-holder profile with load end date (ledts) and IS_CURRENT flag."
+  - name: merchant_qsr_s
+    description: "Merchant name with load end date (ledts) and IS_CURRENT flag."
+  - name: payment_processor_qsr_s
+    description: "Payment processor name with load end date (ledts) and IS_CURRENT flag."
