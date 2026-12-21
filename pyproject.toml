@@ -19,6 +19,6 @@ package = false
 [dependency-groups]
 dev = [
     "prek==0.6.1",
-    "sqlfluff==4.6.0",
+    "sqlfluff==4.6.1",
     "yamllint==1.38.0",
 ]
